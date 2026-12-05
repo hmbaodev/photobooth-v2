@@ -1,0 +1,27 @@
+@font-face {
+  font-family: 'CantikaCute';
+  src: url('/assets/fonts/Cantika%20Cute%20Handwriting.otf')
+    format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+body {
+  font-family: 'CantikaCute', cursive, sans-serif;
+  color: #8c5b4a;
+  background: #fff;
+}
+
+button,
+input,
+label {
+  font-family: 'CantikaCute', cursive, sans-serif;
+}
+
+h1,
+h2,
+h3,
+p {
+  color: #8c5b4a;
+}

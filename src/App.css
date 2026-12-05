@@ -1,0 +1,205 @@
+.App {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.app-header {
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 32px;
+}
+
+.app-logo {
+  width: 50px;
+  height: auto;
+}
+
+.app-header h1 {
+  font-family: 'CantikaCute', cursive;
+  color: #8c5b4a;
+  font-size: 32px;
+  margin: 0;
+  letter-spacing: normal;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px 16px 40px;
+}
+
+.frame-selection {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 1000px;
+}
+
+.photobooth-editor {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 40px;
+  width: 100%;
+  max-width: 1000px;
+}
+
+.photobooth-controls {
+  width: 400px;
+  flex-shrink: 0;
+}
+
+.webcam-container {
+  position: relative;
+  width: 100%;
+}
+
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 96px;
+  font-weight: bold;
+  color: white;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.photo-buttons {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.photo-progress {
+  margin-top: 12px;
+  font-size: 16px;
+}
+
+.sticker-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sticker-options > p:first-child {
+  width: 100%;
+  font-size: 20px;
+}
+
+.sticker-options img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.sticker-options img:hover {
+  transform: scale(1.12);
+}
+
+.sticker-hint {
+  width: 100%;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.canvas-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+
+.photo-canvas {
+  display: block;
+  width: min(280px, 100%);
+  height: auto;
+  max-height: 75vh;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  cursor: grab;
+  touch-action: none;
+}
+
+.photo-canvas:active {
+  cursor: grabbing;
+}
+
+.download-container {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+.frame-loading {
+  width: 280px;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    padding: 16px;
+  }
+
+  .app-header h1 {
+    font-size: 24px;
+  }
+
+  .app-main {
+    padding: 16px 12px 32px;
+  }
+
+  .frame-selection {
+    gap: 16px;
+  }
+
+  .frame-selection img {
+    width: 110px !important;
+    height: 230px !important;
+  }
+
+  .photobooth-editor {
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .photobooth-controls {
+    width: min(400px, 100%);
+  }
+
+  .canvas-container {
+    width: 100%;
+  }
+
+  .photo-canvas {
+    width: min(220px, 100%);
+    max-height: 65vh;
+  }
+}
