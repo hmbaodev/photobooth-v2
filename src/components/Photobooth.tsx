@@ -3,15 +3,16 @@ import {
   useEffect,
   useRef,
   useState,
+  type ChangeEvent,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
 } from 'react';
-
-import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 
 import Webcam from 'react-webcam';
 
 import { frameConfigs } from '../config/frames';
 
-import type { FrameConfig } from '../types/frames';
+import type { FrameConfig, PhotoSlot } from '../types/frames';
 
 import type {
   PhotoboothMode,
@@ -19,8 +20,6 @@ import type {
   Position,
   Sticker,
 } from '../types/photobooth';
-
-// Constants
 
 const MAX_PHOTOS = 4;
 const STICKER_SIZE = 150;
@@ -36,18 +35,21 @@ const videoConstraints = {
   facingMode: 'user',
 };
 
-// Component
+function getRenderSlot(slot: PhotoSlot): PhotoSlot {
+  const bleed = slot.bleed ?? 0;
+
+  return {
+    x: slot.x - bleed,
+    y: slot.y - bleed,
+    width: slot.width + bleed * 2,
+    height: slot.height + bleed * 2,
+  };
+}
 
 export default function Photobooth() {
-  // Refs
-
   const webcamRef = useRef<Webcam | null>(null);
-
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
   const countdownIntervalRef = useRef<number | null>(null);
-
-  // State
 
   const [selectedFrame, setSelectedFrame] =
     useState<FrameConfig | null>(null);
@@ -59,9 +61,7 @@ export default function Photobooth() {
     useState<PhotoboothMode>('photo');
 
   const [photos, setPhotos] = useState<Photo[]>([]);
-
   const [photoCount, setPhotoCount] = useState(0);
-
   const [canTakePhoto, setCanTakePhoto] = useState(true);
 
   const [draggingPhoto, setDraggingPhoto] =
@@ -83,7 +83,7 @@ export default function Photobooth() {
   const [selectedSticker, setSelectedSticker] =
     useState<number | null>(null);
 
-  // Load frame
+  // Load selected frame
 
   useEffect(() => {
     if (!selectedFrame) {
@@ -98,11 +98,7 @@ export default function Photobooth() {
     };
 
     image.onerror = () => {
-      setFrameImage(null);
-
-      console.error(
-        `Failed to load frame: ${selectedFrame.src}`,
-      );
+      console.error(`Failed to load frame: ${selectedFrame.src}`);
     };
 
     image.src = selectedFrame.src;
@@ -118,16 +114,13 @@ export default function Photobooth() {
   const drawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
 
-    if (!canvas || !frameImage || !selectedFrame) {
-      return;
-    }
+    if (!canvas || !frameImage || !selectedFrame) return;
 
     const ctx = canvas.getContext('2d');
 
     if (!ctx) return;
 
     const frameWidth = frameImage.naturalWidth;
-
     const frameHeight = frameImage.naturalHeight;
 
     canvas.width = frameWidth;
@@ -135,12 +128,14 @@ export default function Photobooth() {
 
     ctx.clearRect(0, 0, frameWidth, frameHeight);
 
-    // 1. Draw photos into their slots
+    // 1. Draw photos with bleed
 
     photos.forEach((photo) => {
-      const slot = selectedFrame.slots[photo.slotIndex];
+      const originalSlot = selectedFrame.slots[photo.slotIndex];
 
-      if (!slot) return;
+      if (!originalSlot) return;
+
+      const slot = getRenderSlot(originalSlot);
 
       const drawWidth =
         photo.img.naturalWidth * photo.scale;
@@ -149,13 +144,9 @@ export default function Photobooth() {
         photo.img.naturalHeight * photo.scale;
 
       const drawX = slot.x + photo.offsetX;
-
       const drawY = slot.y + photo.offsetY;
 
       ctx.save();
-
-      // Clip to the rectangular slot boundary.
-      // The transparent PNG overlay handles irregular shapes.
 
       ctx.beginPath();
 
@@ -181,7 +172,8 @@ export default function Photobooth() {
 
     // 2. Draw frame overlay
 
-    // The PNG transparency reveals the photos underneath.
+    // The frame PNG covers the photo overflow.
+    // Its transparent regions reveal the photos.
 
     ctx.drawImage(
       frameImage,
@@ -204,7 +196,6 @@ export default function Photobooth() {
 
       if (index === selectedSticker) {
         ctx.strokeStyle = '#ff7aa2';
-
         ctx.lineWidth = 4;
 
         ctx.strokeRect(
@@ -223,8 +214,6 @@ export default function Photobooth() {
     selectedSticker,
   ]);
 
-  // Redraw canvas
-
   useEffect(() => {
     drawCanvas();
   }, [drawCanvas]);
@@ -234,43 +223,34 @@ export default function Photobooth() {
   const handleBack = () => {
     if (mode === 'decorate') {
       setMode('photo');
-
       setCanTakePhoto(false);
-
       setStickers([]);
-
       setSelectedSticker(null);
-
       return;
     }
 
     setSelectedFrame(null);
-
     setFrameImage(null);
-
     setPhotos([]);
-
     setPhotoCount(0);
-
     setStickers([]);
-
     setSelectedSticker(null);
-
     setMode('photo');
-
     setCanTakePhoto(true);
   };
 
-  // Add photo
+  // Add photo using cover scaling and bleed
 
   const addPhoto = (image: HTMLImageElement) => {
-    if (!selectedFrame || photoCount >= MAX_PHOTOS) {
-      return;
-    }
+    if (!selectedFrame || photoCount >= MAX_PHOTOS) return;
 
-    const slot = selectedFrame.slots[photoCount];
+    const originalSlot = selectedFrame.slots[photoCount];
 
-    if (!slot) return;
+    if (!originalSlot) return;
+
+    // Expand the target area to prevent border gaps.
+
+    const slot = getRenderSlot(originalSlot);
 
     // Cover scaling
 
@@ -280,13 +260,11 @@ export default function Photobooth() {
     );
 
     const scaledWidth = image.naturalWidth * scale;
-
     const scaledHeight = image.naturalHeight * scale;
 
-    // Center image inside slot
+    // Center the image inside the expanded slot.
 
     const offsetX = (slot.width - scaledWidth) / 2;
-
     const offsetY = (slot.height - scaledHeight) / 2;
 
     const newPhoto: Photo = {
@@ -297,16 +275,12 @@ export default function Photobooth() {
       offsetY,
     };
 
-    setPhotos((current) => [
-      ...current,
-      newPhoto,
-    ]);
-
-    setCanTakePhoto(true);
+    setPhotos((current) => [...current, newPhoto]);
 
     const nextCount = photoCount + 1;
 
     setPhotoCount(nextCount);
+    setCanTakePhoto(true);
 
     if (nextCount === selectedFrame.slots.length) {
       setMode('decorate');
@@ -325,13 +299,9 @@ export default function Photobooth() {
 
     const image = new Image();
 
-    image.onload = () => {
-      addPhoto(image);
-    };
+    image.onload = () => addPhoto(image);
 
-    image.onerror = () => {
-      setCanTakePhoto(true);
-    };
+    image.onerror = () => setCanTakePhoto(true);
 
     image.src = src;
   };
@@ -339,12 +309,9 @@ export default function Photobooth() {
   // Countdown
 
   const capturePhoto = () => {
-    if (!canTakePhoto || countdown !== null) {
-      return;
-    }
+    if (!canTakePhoto || countdown !== null) return;
 
     setCanTakePhoto(false);
-
     setCountdown(3);
 
     let current = 3;
@@ -355,12 +322,10 @@ export default function Photobooth() {
       if (current <= 0) {
         if (countdownIntervalRef.current !== null) {
           window.clearInterval(countdownIntervalRef.current);
-
           countdownIntervalRef.current = null;
         }
 
         setCountdown(null);
-
         takePhotoNow();
       } else {
         setCountdown(current);
@@ -370,9 +335,7 @@ export default function Photobooth() {
 
   // Upload photo
 
-  const uploadPhoto = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const uploadPhoto = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
     if (!file || photoCount >= MAX_PHOTOS) {
@@ -388,27 +351,18 @@ export default function Photobooth() {
     const reader = new FileReader();
 
     reader.onload = () => {
-      if (typeof reader.result !== 'string') {
-        setCanTakePhoto(true);
-        return;
-      }
+      if (typeof reader.result !== 'string') return;
 
       const image = new Image();
 
-      image.onload = () => {
-        addPhoto(image);
-      };
+      image.onload = () => addPhoto(image);
 
-      image.onerror = () => {
-        setCanTakePhoto(true);
-      };
+      image.onerror = () => setCanTakePhoto(true);
 
       image.src = reader.result;
     };
 
-    reader.onerror = () => {
-      setCanTakePhoto(true);
-    };
+    reader.onerror = () => setCanTakePhoto(true);
 
     reader.readAsDataURL(file);
 
@@ -425,20 +379,17 @@ export default function Photobooth() {
     setPhotoCount((current) => Math.max(0, current - 1));
 
     setCanTakePhoto(true);
-
     setMode('photo');
   };
 
-  // Get canvas coordinates
+  // Canvas coordinates
 
   const getCoords = (
     event: ReactMouseEvent<HTMLCanvasElement>,
   ): Position => {
     const canvas = canvasRef.current;
 
-    if (!canvas) {
-      return { x: 0, y: 0 };
-    }
+    if (!canvas) return { x: 0, y: 0 };
 
     const rect = canvas.getBoundingClientRect();
 
@@ -461,21 +412,16 @@ export default function Photobooth() {
     const { x, y } = getCoords(event);
 
     if (mode === 'photo' && selectedFrame) {
-      for (
-        let index = photos.length - 1;
-        index >= 0;
-        index--
-      ) {
+      for (let index = photos.length - 1; index >= 0; index--) {
         const photo = photos[index];
 
         if (!photo) continue;
 
-        const slot = selectedFrame.slots[photo.slotIndex];
+        const originalSlot = selectedFrame.slots[photo.slotIndex];
 
-        if (!slot) continue;
+        if (!originalSlot) continue;
 
-        // Select by slot bounds so even a cropped
-        // part of the photo can be repositioned.
+        const slot = getRenderSlot(originalSlot);
 
         const insideSlot =
           x >= slot.x &&
@@ -497,11 +443,7 @@ export default function Photobooth() {
     }
 
     if (mode === 'decorate') {
-      for (
-        let index = stickers.length - 1;
-        index >= 0;
-        index--
-      ) {
+      for (let index = stickers.length - 1; index >= 0; index--) {
         const sticker = stickers[index];
 
         if (!sticker) continue;
@@ -514,7 +456,6 @@ export default function Photobooth() {
 
         if (insideSticker) {
           setDraggingSticker(index);
-
           setSelectedSticker(index);
 
           setDragOffset({
@@ -537,7 +478,7 @@ export default function Photobooth() {
   ) => {
     const { x, y } = getCoords(event);
 
-    // Drag photo
+    // Move photo
 
     if (
       draggingPhoto !== null &&
@@ -551,9 +492,11 @@ export default function Photobooth() {
 
         if (!photo) return current;
 
-        const slot = selectedFrame.slots[photo.slotIndex];
+        const originalSlot = selectedFrame.slots[photo.slotIndex];
 
-        if (!slot) return current;
+        if (!originalSlot) return current;
+
+        const slot = getRenderSlot(originalSlot);
 
         const drawWidth =
           photo.img.naturalWidth * photo.scale;
@@ -562,14 +505,10 @@ export default function Photobooth() {
           photo.img.naturalHeight * photo.scale;
 
         const minOffsetX = slot.width - drawWidth;
-
         const minOffsetY = slot.height - drawHeight;
 
-        const nextOffsetX =
-          x - slot.x - dragOffset.x;
-
-        const nextOffsetY =
-          y - slot.y - dragOffset.y;
+        const nextOffsetX = x - slot.x - dragOffset.x;
+        const nextOffsetY = y - slot.y - dragOffset.y;
 
         updated[draggingPhoto] = {
           ...photo,
@@ -589,12 +528,9 @@ export default function Photobooth() {
       });
     }
 
-    // Drag sticker
+    // Move sticker
 
-    if (
-      draggingSticker !== null &&
-      mode === 'decorate'
-    ) {
+    if (draggingSticker !== null && mode === 'decorate') {
       setStickers((current) => {
         const updated = [...current];
 
@@ -604,9 +540,7 @@ export default function Photobooth() {
 
         updated[draggingSticker] = {
           ...sticker,
-
           x: x - dragOffset.x,
-
           y: y - dragOffset.y,
         };
 
@@ -619,7 +553,6 @@ export default function Photobooth() {
 
   const handleMouseUp = () => {
     setDraggingPhoto(null);
-
     setDraggingSticker(null);
   };
 
@@ -646,7 +579,7 @@ export default function Photobooth() {
     image.src = src;
   };
 
-  // Delete selected sticker
+  // Delete sticker
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -656,9 +589,7 @@ export default function Photobooth() {
         mode === 'decorate'
       ) {
         setStickers((current) =>
-          current.filter(
-            (_, index) => index !== selectedSticker,
-          ),
+          current.filter((_, index) => index !== selectedSticker),
         );
 
         setSelectedSticker(null);
@@ -672,7 +603,7 @@ export default function Photobooth() {
     };
   }, [selectedSticker, mode]);
 
-  // Download photo
+  // Download
 
   const downloadPhoto = () => {
     const canvas = canvasRef.current;
@@ -682,13 +613,12 @@ export default function Photobooth() {
     const link = document.createElement('a');
 
     link.href = canvas.toDataURL('image/png');
-
     link.download = 'photo-strip.png';
 
     link.click();
   };
 
-  // Cleanup countdown
+  // Cleanup
 
   useEffect(() => {
     return () => {
@@ -754,12 +684,8 @@ export default function Photobooth() {
     alignItems: 'flex-start',
   };
 
-  // Render
-
   return (
     <div style={centerCol}>
-      {/* Header */}
-
       <div style={topBar}>
         {selectedFrame && (
           <button
@@ -771,10 +697,6 @@ export default function Photobooth() {
               top: 10,
               height: 40,
               padding: '0 16px',
-              lineHeight: '40px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
             }}
             onClick={handleBack}
           >
@@ -791,12 +713,8 @@ export default function Photobooth() {
         </h1>
       </div>
 
-      {/* Main content */}
-
       <div style={mainContent}>
         {!selectedFrame ? (
-          // Frame selection
-
           <div className="frame-selection">
             {frameConfigs.map((frame) => (
               <img
@@ -806,49 +724,29 @@ export default function Photobooth() {
                 title={frame.name}
                 onClick={() => {
                   setFrameImage(null);
-
                   setSelectedFrame(frame);
-
                   setPhotos([]);
-
                   setPhotoCount(0);
-
                   setStickers([]);
-
                   setSelectedSticker(null);
-
                   setMode('photo');
-
                   setCanTakePhoto(true);
                 }}
                 onMouseEnter={(event) => {
-                  event.currentTarget.style.transform =
-                    'scale(1.05)';
-
-                  event.currentTarget.style.boxShadow =
-                    '0 12px 30px rgba(255,122,162,0.45)';
+                  event.currentTarget.style.transform = 'scale(1.05)';
                 }}
                 onMouseLeave={(event) => {
                   event.currentTarget.style.transform = 'scale(1)';
-
-                  event.currentTarget.style.boxShadow =
-                    '0 8px 8px rgba(0,0,0,0.15)';
                 }}
                 style={frameThumb}
               />
             ))}
           </div>
         ) : (
-          // Photo editor
-
           <div className="photobooth-editor">
-            {/* Controls */}
-
             <div className="photobooth-controls">
               {mode === 'photo' && (
                 <>
-                  {/* Webcam */}
-
                   <div className="webcam-container">
                     <Webcam
                       audio={false}
@@ -862,16 +760,12 @@ export default function Photobooth() {
                       }}
                     />
 
-                    {/* Countdown */}
-
                     {countdown !== null && (
                       <div className="countdown-overlay">
                         {countdown}
                       </div>
                     )}
                   </div>
-
-                  {/* Photo buttons */}
 
                   <div className="photo-buttons">
                     {canTakePhoto && photoCount < MAX_PHOTOS && (
@@ -884,12 +778,7 @@ export default function Photobooth() {
                           Take Photo
                         </button>
 
-                        <label
-                          style={{
-                            ...buttonStyle,
-                            cursor: 'pointer',
-                          }}
-                        >
+                        <label style={buttonStyle}>
                           Upload
 
                           <input
@@ -905,11 +794,7 @@ export default function Photobooth() {
                     {photoCount > 0 && (
                       <button
                         type="button"
-                        style={{
-                          ...buttonStyle,
-                          fontSize: 22,
-                          padding: '4px 10px',
-                        }}
+                        style={buttonStyle}
                         onClick={redoLastPhoto}
                       >
                         ⟳
@@ -922,8 +807,6 @@ export default function Photobooth() {
                   </p>
                 </>
               )}
-
-              {/* Stickers */}
 
               {mode === 'decorate' && (
                 <div className="sticker-options">
@@ -944,8 +827,6 @@ export default function Photobooth() {
                 </div>
               )}
             </div>
-
-            {/* Canvas */}
 
             <div className="canvas-container">
               {!frameImage ? (

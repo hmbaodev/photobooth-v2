@@ -3,6 +3,7 @@ export interface PhotoSlot {
   y: number;
   width: number;
   height: number;
+  bleed?: number;
 }
 
 export interface FrameConfig {
