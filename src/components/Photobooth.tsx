@@ -18,17 +18,14 @@ import type {
   PhotoboothMode,
   Photo,
   Position,
-  Sticker,
 } from '../types/photobooth';
 
 const MAX_PHOTOS = 4;
-const STICKER_SIZE = 150;
 const LANDSCAPE_RATIO = 16 / 9;
 
-const stickerOptions = [
-  '/assets/stickers/leaf.png',
-  '/assets/stickers/sparkles.png',
-];
+
+// Sticker assets are temporarily unused.
+// const stickerOptions = ['/assets/stickers/leaf.png', '/assets/stickers/sparkles.png'];
 
 // Request landscape video from the camera.
 const videoConstraints: MediaTrackConstraints = {
@@ -123,8 +120,8 @@ export default function Photobooth() {
   const [draggingPhoto, setDraggingPhoto] =
     useState<number | null>(null);
 
-  const [draggingSticker, setDraggingSticker] =
-    useState<number | null>(null);
+  // Sticker dragging is temporarily disabled.
+  // const [draggingSticker, setDraggingSticker] = useState<number | null>(null);
 
   const [dragOffset, setDragOffset] = useState<Position>({
     x: 0,
@@ -134,10 +131,9 @@ export default function Photobooth() {
   const [countdown, setCountdown] =
     useState<number | null>(null);
 
-  const [stickers, setStickers] = useState<Sticker[]>([]);
-
-  const [selectedSticker, setSelectedSticker] =
-    useState<number | null>(null);
+  // Sticker state is temporarily disabled.
+  // const [stickers, setStickers] = useState<Sticker[]>([]);
+  // const [selectedSticker, setSelectedSticker] = useState<number | null>(null);
 
   // Load selected frame.
 
@@ -227,35 +223,12 @@ export default function Photobooth() {
       frameHeight,
     );
 
-    // 3. Draw stickers.
-
-    stickers.forEach((sticker, index) => {
-      ctx.drawImage(
-        sticker.img,
-        sticker.x,
-        sticker.y,
-        STICKER_SIZE,
-        STICKER_SIZE,
-      );
-
-      if (index === selectedSticker) {
-        ctx.strokeStyle = '#ff7aa2';
-        ctx.lineWidth = 4;
-
-        ctx.strokeRect(
-          sticker.x,
-          sticker.y,
-          STICKER_SIZE,
-          STICKER_SIZE,
-        );
-      }
-    });
+    // Sticker rendering is temporarily disabled.
+    // Original sticker drawing code is intentionally retained in git history.
   }, [
     frameImage,
     selectedFrame,
     photos,
-    stickers,
-    selectedSticker,
   ]);
 
   useEffect(() => {
@@ -268,8 +241,6 @@ export default function Photobooth() {
     if (mode === 'decorate') {
       setMode('photo');
       setCanTakePhoto(false);
-      setStickers([]);
-      setSelectedSticker(null);
       return;
     }
 
@@ -277,8 +248,6 @@ export default function Photobooth() {
     setFrameImage(null);
     setPhotos([]);
     setPhotoCount(0);
-    setStickers([]);
-    setSelectedSticker(null);
     setMode('photo');
     setCanTakePhoto(true);
   };
@@ -491,33 +460,7 @@ export default function Photobooth() {
       }
     }
 
-    if (mode === 'decorate') {
-      for (let index = stickers.length - 1; index >= 0; index--) {
-        const sticker = stickers[index];
 
-        if (!sticker) continue;
-
-        const insideSticker =
-          x >= sticker.x &&
-          x <= sticker.x + STICKER_SIZE &&
-          y >= sticker.y &&
-          y <= sticker.y + STICKER_SIZE;
-
-        if (insideSticker) {
-          setDraggingSticker(index);
-          setSelectedSticker(index);
-
-          setDragOffset({
-            x: x - sticker.x,
-            y: y - sticker.y,
-          });
-
-          return;
-        }
-      }
-
-      setSelectedSticker(null);
-    }
   };
 
   // Mouse move.
@@ -575,78 +518,17 @@ export default function Photobooth() {
       });
     }
 
-    if (draggingSticker !== null && mode === 'decorate') {
-      setStickers((current) => {
-        const updated = [...current];
 
-        const sticker = updated[draggingSticker];
-
-        if (!sticker) return current;
-
-        updated[draggingSticker] = {
-          ...sticker,
-          x: x - dragOffset.x,
-          y: y - dragOffset.y,
-        };
-
-        return updated;
-      });
-    }
   };
 
   // Mouse up.
 
   const handleMouseUp = () => {
     setDraggingPhoto(null);
-    setDraggingSticker(null);
   };
 
-  // Add sticker.
-
-  const addSticker = (src: string) => {
-    const image = new Image();
-
-    image.onload = () => {
-      setStickers((current) => [
-        ...current,
-        {
-          img: image,
-          x: 400,
-          y: 100,
-        },
-      ]);
-    };
-
-    image.onerror = () => {
-      console.error(`Failed to load sticker: ${src}`);
-    };
-
-    image.src = src;
-  };
-
-  // Delete sticker.
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        (event.key === 'Delete' || event.key === 'Backspace') &&
-        selectedSticker !== null &&
-        mode === 'decorate'
-      ) {
-        setStickers((current) =>
-          current.filter((_, index) => index !== selectedSticker),
-        );
-
-        setSelectedSticker(null);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [selectedSticker, mode]);
+  // Sticker add, drag, and keyboard-delete handlers are temporarily disabled.
+  // They can be restored when sticker functionality is needed again.
 
   // Download.
 
@@ -688,7 +570,7 @@ export default function Photobooth() {
     maxWidth: 700,
     minHeight: 60,
     position: 'relative',
-    marginBottom: 20,
+    marginBottom: 10,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -699,8 +581,8 @@ export default function Photobooth() {
     fontSize: 20,
     cursor: 'pointer',
     fontFamily: 'CantikaCute',
-    color: '#8c5b4a',
-    border: '2px solid #8c5b4a',
+    color: '#2F4A63',
+    border: '2px solid #2F4A63',
     borderRadius: 8,
     background: 'white',
   };
@@ -754,7 +636,7 @@ export default function Photobooth() {
             ? '₊✩‧₊˚ Select a frame ౨ৎ ˚₊✩‧₊'
             : mode === 'photo'
               ? '⋆｡‧˚ʚ Smile :) ɞ˚‧｡⋆'
-              : '. ݁₊ ⊹ . ݁ Let’s decorate . ⊹ ₊ ݁.'}
+              : 'Your photos are ready!'}
         </h1>
       </div>
 
@@ -772,8 +654,6 @@ export default function Photobooth() {
                   setSelectedFrame(frame);
                   setPhotos([]);
                   setPhotoCount(0);
-                  setStickers([]);
-                  setSelectedSticker(null);
                   setMode('photo');
                   setCanTakePhoto(true);
                 }}
@@ -857,24 +737,16 @@ export default function Photobooth() {
                 </>
               )}
 
+              {/* Sticker picker temporarily disabled.
               {mode === 'decorate' && (
                 <div className="sticker-options">
                   <p>Choose your stickers</p>
-
                   {stickerOptions.map((src) => (
-                    <img
-                      key={src}
-                      src={src}
-                      alt="Sticker"
-                      onClick={() => addSticker(src)}
-                    />
+                    <img key={src} src={src} alt="Sticker" onClick={() => addSticker(src)} />
                   ))}
-
-                  <p className="sticker-hint">
-                    Select a sticker and press Delete to remove it.
-                  </p>
                 </div>
               )}
+              */}
             </div>
 
             <div className="canvas-container">
