@@ -23,16 +23,19 @@ import type {
 
 const MAX_PHOTOS = 4;
 const STICKER_SIZE = 150;
+const LANDSCAPE_RATIO = 16 / 9;
 
 const stickerOptions = [
   '/assets/stickers/leaf.png',
   '/assets/stickers/sparkles.png',
 ];
 
-const videoConstraints = {
-  width: 953,
-  height: 599,
-  facingMode: 'user',
+// Request landscape video from the camera.
+const videoConstraints: MediaTrackConstraints = {
+  width: { ideal: 1280 },
+  height: { ideal: 720 },
+  aspectRatio: { ideal: LANDSCAPE_RATIO },
+  facingMode: { ideal: 'user' },
 };
 
 function getRenderSlot(slot: PhotoSlot): PhotoSlot {
@@ -44,6 +47,59 @@ function getRenderSlot(slot: PhotoSlot): PhotoSlot {
     width: slot.width + bleed * 2,
     height: slot.height + bleed * 2,
   };
+}
+
+// Convert camera screenshots into landscape 16:9 images.
+// This also handles mobile devices that return portrait video.
+function createLandscapeImage(
+  source: HTMLImageElement,
+): HTMLImageElement | null {
+  const sourceWidth = source.naturalWidth;
+  const sourceHeight = source.naturalHeight;
+
+  if (!sourceWidth || !sourceHeight) return null;
+
+  const sourceRatio = sourceWidth / sourceHeight;
+
+  let cropWidth = sourceWidth;
+  let cropHeight = sourceHeight;
+  let cropX = 0;
+  let cropY = 0;
+
+  if (sourceRatio > LANDSCAPE_RATIO) {
+    cropWidth = sourceHeight * LANDSCAPE_RATIO;
+    cropX = (sourceWidth - cropWidth) / 2;
+  } else if (sourceRatio < LANDSCAPE_RATIO) {
+    cropHeight = sourceWidth / LANDSCAPE_RATIO;
+    cropY = (sourceHeight - cropHeight) / 2;
+  }
+
+  const canvas = document.createElement('canvas');
+
+  canvas.width = Math.round(cropWidth);
+  canvas.height = Math.round(cropHeight);
+
+  const ctx = canvas.getContext('2d');
+
+  if (!ctx) return null;
+
+  ctx.drawImage(
+    source,
+    cropX,
+    cropY,
+    cropWidth,
+    cropHeight,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
+
+  const image = new Image();
+
+  image.src = canvas.toDataURL('image/png');
+
+  return image;
 }
 
 export default function Photobooth() {
@@ -83,7 +139,7 @@ export default function Photobooth() {
   const [selectedSticker, setSelectedSticker] =
     useState<number | null>(null);
 
-  // Load selected frame
+  // Load selected frame.
 
   useEffect(() => {
     if (!selectedFrame) {
@@ -93,9 +149,7 @@ export default function Photobooth() {
 
     const image = new Image();
 
-    image.onload = () => {
-      setFrameImage(image);
-    };
+    image.onload = () => setFrameImage(image);
 
     image.onerror = () => {
       console.error(`Failed to load frame: ${selectedFrame.src}`);
@@ -109,7 +163,7 @@ export default function Photobooth() {
     };
   }, [selectedFrame]);
 
-  // Draw canvas
+  // Draw canvas.
 
   const drawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
@@ -128,7 +182,7 @@ export default function Photobooth() {
 
     ctx.clearRect(0, 0, frameWidth, frameHeight);
 
-    // 1. Draw photos with bleed
+    // 1. Draw photos with bleed.
 
     photos.forEach((photo) => {
       const originalSlot = selectedFrame.slots[photo.slotIndex];
@@ -149,14 +203,7 @@ export default function Photobooth() {
       ctx.save();
 
       ctx.beginPath();
-
-      ctx.rect(
-        slot.x,
-        slot.y,
-        slot.width,
-        slot.height,
-      );
-
+      ctx.rect(slot.x, slot.y, slot.width, slot.height);
       ctx.clip();
 
       ctx.drawImage(
@@ -170,10 +217,7 @@ export default function Photobooth() {
       ctx.restore();
     });
 
-    // 2. Draw frame overlay
-
-    // The frame PNG covers the photo overflow.
-    // Its transparent regions reveal the photos.
+    // 2. Draw frame overlay.
 
     ctx.drawImage(
       frameImage,
@@ -183,7 +227,7 @@ export default function Photobooth() {
       frameHeight,
     );
 
-    // 3. Draw stickers
+    // 3. Draw stickers.
 
     stickers.forEach((sticker, index) => {
       ctx.drawImage(
@@ -218,7 +262,7 @@ export default function Photobooth() {
     drawCanvas();
   }, [drawCanvas]);
 
-  // Reset application
+  // Reset application.
 
   const handleBack = () => {
     if (mode === 'decorate') {
@@ -239,7 +283,7 @@ export default function Photobooth() {
     setCanTakePhoto(true);
   };
 
-  // Add photo using cover scaling and bleed
+  // Add photo using cover scaling and bleed.
 
   const addPhoto = (image: HTMLImageElement) => {
     if (!selectedFrame || photoCount >= MAX_PHOTOS) return;
@@ -248,11 +292,7 @@ export default function Photobooth() {
 
     if (!originalSlot) return;
 
-    // Expand the target area to prevent border gaps.
-
     const slot = getRenderSlot(originalSlot);
-
-    // Cover scaling
 
     const scale = Math.max(
       slot.width / image.naturalWidth,
@@ -261,8 +301,6 @@ export default function Photobooth() {
 
     const scaledWidth = image.naturalWidth * scale;
     const scaledHeight = image.naturalHeight * scale;
-
-    // Center the image inside the expanded slot.
 
     const offsetX = (slot.width - scaledWidth) / 2;
     const offsetY = (slot.height - scaledHeight) / 2;
@@ -287,7 +325,7 @@ export default function Photobooth() {
     }
   };
 
-  // Capture photo
+  // Capture photo.
 
   const takePhotoNow = () => {
     const src = webcamRef.current?.getScreenshot();
@@ -297,16 +335,27 @@ export default function Photobooth() {
       return;
     }
 
-    const image = new Image();
+    const sourceImage = new Image();
 
-    image.onload = () => addPhoto(image);
+    sourceImage.onload = () => {
+      const landscapeImage = createLandscapeImage(sourceImage);
 
-    image.onerror = () => setCanTakePhoto(true);
+      if (!landscapeImage) {
+        setCanTakePhoto(true);
+        return;
+      }
 
-    image.src = src;
+      landscapeImage.onload = () => addPhoto(landscapeImage);
+
+      landscapeImage.onerror = () => setCanTakePhoto(true);
+    };
+
+    sourceImage.onerror = () => setCanTakePhoto(true);
+
+    sourceImage.src = src;
   };
 
-  // Countdown
+  // Countdown.
 
   const capturePhoto = () => {
     if (!canTakePhoto || countdown !== null) return;
@@ -333,7 +382,7 @@ export default function Photobooth() {
     }, 1000);
   };
 
-  // Upload photo
+  // Upload photo.
 
   const uploadPhoto = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -369,7 +418,7 @@ export default function Photobooth() {
     event.target.value = '';
   };
 
-  // Redo last photo
+  // Redo last photo.
 
   const redoLastPhoto = () => {
     if (photos.length === 0) return;
@@ -382,7 +431,7 @@ export default function Photobooth() {
     setMode('photo');
   };
 
-  // Canvas coordinates
+  // Canvas coordinates.
 
   const getCoords = (
     event: ReactMouseEvent<HTMLCanvasElement>,
@@ -404,7 +453,7 @@ export default function Photobooth() {
     };
   };
 
-  // Mouse down
+  // Mouse down.
 
   const handleMouseDown = (
     event: ReactMouseEvent<HTMLCanvasElement>,
@@ -471,14 +520,12 @@ export default function Photobooth() {
     }
   };
 
-  // Mouse move
+  // Mouse move.
 
   const handleMouseMove = (
     event: ReactMouseEvent<HTMLCanvasElement>,
   ) => {
     const { x, y } = getCoords(event);
-
-    // Move photo
 
     if (
       draggingPhoto !== null &&
@@ -528,8 +575,6 @@ export default function Photobooth() {
       });
     }
 
-    // Move sticker
-
     if (draggingSticker !== null && mode === 'decorate') {
       setStickers((current) => {
         const updated = [...current];
@@ -549,14 +594,14 @@ export default function Photobooth() {
     }
   };
 
-  // Mouse up
+  // Mouse up.
 
   const handleMouseUp = () => {
     setDraggingPhoto(null);
     setDraggingSticker(null);
   };
 
-  // Add sticker
+  // Add sticker.
 
   const addSticker = (src: string) => {
     const image = new Image();
@@ -579,7 +624,7 @@ export default function Photobooth() {
     image.src = src;
   };
 
-  // Delete sticker
+  // Delete sticker.
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -603,7 +648,7 @@ export default function Photobooth() {
     };
   }, [selectedSticker, mode]);
 
-  // Download
+  // Download.
 
   const downloadPhoto = () => {
     const canvas = canvasRef.current;
@@ -618,7 +663,7 @@ export default function Photobooth() {
     link.click();
   };
 
-  // Cleanup
+  // Cleanup.
 
   useEffect(() => {
     return () => {
@@ -628,7 +673,7 @@ export default function Photobooth() {
     };
   }, []);
 
-  // Styles
+  // Styles.
 
   const centerCol: CSSProperties = {
     display: 'flex',
@@ -756,6 +801,10 @@ export default function Photobooth() {
                       mirrored
                       style={{
                         width: '100%',
+                        height: '100%',
+                        aspectRatio: '16 / 9',
+                        objectFit: 'cover',
+                        display: 'block',
                         borderRadius: 12,
                       }}
                     />

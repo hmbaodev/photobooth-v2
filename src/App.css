@@ -61,9 +61,27 @@
   flex-shrink: 0;
 }
 
+/* Landscape camera preview */
+
 .webcam-container {
   position: relative;
   width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+}
+
+.webcam-container video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  border-radius: 12px;
 }
 
 .countdown-overlay {
@@ -79,6 +97,7 @@
   background: rgba(0, 0, 0, 0.25);
   border-radius: 12px;
   pointer-events: none;
+  z-index: 2;
 }
 
 .photo-buttons {
@@ -191,7 +210,19 @@
   }
 
   .photobooth-controls {
-    width: min(400px, 100%);
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .webcam-container {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+
+  .webcam-container video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .canvas-container {
