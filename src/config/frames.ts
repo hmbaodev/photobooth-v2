@@ -76,9 +76,9 @@ export const frameConfigs: FrameConfig[] = [
       },
       {
         x: 69,
-        y: 1387,
+        y: 1350,
         width: 687,
-        height: 478,
+        height: 520,
         bleed: 8,
       },
       {

@@ -561,19 +561,7 @@ export default function Photobooth() {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: 20,
     width: '100%',
-  };
-
-  const topBar: CSSProperties = {
-    width: '100%',
-    maxWidth: 700,
-    minHeight: 60,
-    position: 'relative',
-    marginBottom: 10,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
   };
 
   const buttonStyle: CSSProperties = {
@@ -588,20 +576,13 @@ export default function Photobooth() {
   };
 
   const frameThumb: CSSProperties = {
-    width: 140,
-    height: 300,
+    width: 200,
+    height: 420,
     objectFit: 'contain',
     cursor: 'pointer',
     borderRadius: 12,
     boxShadow: '0 8px 8px rgba(0,0,0,0.15)',
     transition: 'transform 0.25s ease, box-shadow 0.25s ease',
-  };
-
-  const titleBar: CSSProperties = {
-    margin: 0,
-    lineHeight: '60px',
-    textAlign: 'center',
-    width: '100%',
   };
 
   const mainContent: CSSProperties = {
@@ -613,27 +594,20 @@ export default function Photobooth() {
 
   return (
     <div style={centerCol}>
-      <div style={topBar}>
+      <div className="photobooth-top-bar">
         {selectedFrame && (
           <button
             type="button"
-            style={{
-              ...buttonStyle,
-              position: 'absolute',
-              left: 0,
-              top: 10,
-              height: 40,
-              padding: '0 16px',
-            }}
+            className="photobooth-back-button"
+            style={{ ...buttonStyle, height: 40, padding: '0 16px' }}
             onClick={handleBack}
           >
             ← Back
           </button>
         )}
-
-        <h1 style={titleBar}>
+        <h1 className="photobooth-title">
           {!selectedFrame
-            ? '₊✩‧₊˚ Select a frame ౨ৎ ˚₊✩‧₊'
+            ? 'Select a frame ౨ৎ'
             : mode === 'photo'
               ? '⋆｡‧˚ʚ Smile :) ɞ˚‧｡⋆'
               : 'Your photos are ready!'}
